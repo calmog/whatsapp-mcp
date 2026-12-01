@@ -346,7 +346,10 @@ func sendWhatsAppMessage(client *whatsmeow.Client, recipient string, message str
 			}
 		case whatsmeow.MediaDocument:
 			msg.DocumentMessage = &waProto.DocumentMessage{
-				Title:         proto.String(mediaPath[strings.LastIndex(mediaPath, "/")+1:]),
+				Title: proto.String(mediaPath[strings.LastIndex(mediaPath, "/")+1:]),
+				// FileName is what WhatsApp clients display for a document; without it
+				// the attachment shows as "Untitled" (Title alone is not shown).
+				FileName:      proto.String(mediaPath[strings.LastIndex(mediaPath, "/")+1:]),
 				Caption:       proto.String(message),
 				Mimetype:      proto.String(mimeType),
 				URL:           &resp.URL,
@@ -721,7 +724,7 @@ func startRESTServer(client *whatsmeow.Client, messageStore *MessageStore, port 
 		})
 	})
 
-		// Handler for requesting a targeted history sync for a specific chat
+	// Handler for requesting a targeted history sync for a specific chat
 	http.HandleFunc("/api/sync", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
@@ -782,7 +785,6 @@ func startRESTServer(client *whatsmeow.Client, messageStore *MessageStore, port 
 			"message": fmt.Sprintf("History sync requested for %s. Additional messages will appear shortly.", req.ChatJID),
 		})
 	})
-
 
 	// Handler for downloading media
 	http.HandleFunc("/api/download", func(w http.ResponseWriter, r *http.Request) {
@@ -1222,7 +1224,6 @@ func handleHistorySync(client *whatsmeow.Client, messageStore *MessageStore, his
 
 	fmt.Printf("History sync complete. Stored %d messages.\n", syncedCount)
 }
-
 
 // analyzeOggOpus tries to extract duration and generate a simple waveform from an Ogg Opus file
 func analyzeOggOpus(data []byte) (duration uint32, waveform []byte, err error) {
